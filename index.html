@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>❣️</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#050204;overflow:hidden;-webkit-tap-highlight-color:transparent}
+#bg,#orange,#pink{position:fixed;inset:0;pointer-events:none}
+#bg{background:radial-gradient(ellipse at 50% 45%,#2a0a14 0%,#12040a 45%,#050204 80%)}
+#orange{opacity:0;background:radial-gradient(ellipse at 50% 50%,rgba(255,110,20,.55) 0%,rgba(190,40,10,.28) 38%,transparent 70%);mix-blend-mode:screen}
+#pink{opacity:0;background:radial-gradient(ellipse at 50% 50%,rgba(255,120,170,.30) 0%,rgba(150,40,90,.22) 42%,transparent 75%)}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#msg{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:0 max(7vw,22px);text-align:center;font-family:"Amiri","Noto Naskh Arabic","Noto Kufi Arabic",serif;color:#fbe9ee;
+  text-shadow:0 0 18px rgba(255,150,190,.35)}
+#msg p{margin:0;font-size:clamp(22px,6.2vw,32px);line-height:2.15;max-width:520px;width:100%;overflow-wrap:break-word}
+#msg p+p{margin-top:1.1em}
+#heart{display:inline-block;opacity:0;font-size:1.15em;filter:drop-shadow(0 0 10px rgba(255,80,130,.9))}
+.h{visibility:hidden}
+</style>
+</head>
+<body>
+<div id="bg"></div><div id="orange"></div><div id="pink"></div>
+<canvas id="c"></canvas>
+<div id="msg"><p id="p1"></p><p id="p2"></p></div>
+<script>
+"use strict";
+const TITLE="وحـشـتـيـنـي❣️";
+const S1="تعالي ننسى أي حاجة وحشة حصلت بينا، ونسيب الزعل والبعد وكل اللي فات ورا ضهرنا..";
+const S2="تعالي نرجع زي الأول، ويمكن أحسن من الأول كمان، ونبدأ من جديد بقلب صافي ومفيش بينا غير الحب ";
+// timeline (seconds)
+const T_TEXT0=0.8,T_TEXT1=4.2,T_BURN0=6.6,T_BURN1=18.0,T_MSG0=19.2,T_TYPE=0.06,T_S2=1.0;
+const T_S1END=T_MSG0+S1.length*T_TYPE+1.0, T_S2END=T_S1END+T_S2, T_HEART=T_S2END+1.0;
+
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const p1=document.getElementById('p1'),p2=document.getElementById('p2');
+const orange=document.getElementById('orange'),pink=document.getElementById('pink');
+let DPR=Math.min(window.devicePixelRatio||1,2),VW,VH,PW,PH,PX,PY;
+let paperBase,paperImg,field,burnData,fieldMin=0,fieldMax=1;
+const ease=x=>x<0?0:x>1?1:x*x*(3-2*x);
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+
+function makeNoise(w,h){ // fbm value noise, 0..1
+  const f=new Float32Array(w*h);
+  const scales=[[3,.5],[6,.28],[12,.15],[24,.07]];
+  for(const [n,a] of scales){
+    const gw=n+2,gh=Math.ceil(n*h/w)+2,g=[];for(let i=0;i<gw*gh;i++)g.push(rnd());
+    for(let y=0;y<h;y++){const fy=y/h*(gh-2),y0=fy|0,ty=fy-y0,sy=ty*ty*(3-2*ty);
+      for(let x=0;x<w;x++){const fx=x/w*(gw-2),x0=fx|0,tx=fx-x0,sx=tx*tx*(3-2*tx);
+        const a0=g[y0*gw+x0],b0=g[y0*gw+x0+1],a1=g[(y0+1)*gw+x0],b1=g[(y0+1)*gw+x0+1];
+        f[y*w+x]+=a*((a0+(b0-a0)*sx)*(1-sy)+(a1+(b1-a1)*sx)*sy);}}}
+  return f;}
+
+function build(){
+  VW=innerWidth;VH=innerHeight;cv.width=VW*DPR;cv.height=VH*DPR;
+  PW=Math.round(Math.min(VW*0.76,330));PH=Math.round(PW*1.32);
+  if(PH>VH*0.6){PH=Math.round(VH*0.6);PW=Math.round(PH/1.32)}
+  PX=Math.round((VW-PW)/2);PY=Math.round((VH-PH)/2);
+  // paper texture
+  seed=7;
+  paperBase=document.createElement('canvas');paperBase.width=PW;paperBase.height=PH;
+  const b=paperBase.getContext('2d');
+  const g=b.createLinearGradient(0,0,PW,PH);g.addColorStop(0,'#efdcae');g.addColorStop(.5,'#e3cb98');g.addColorStop(1,'#cfb07a');
+  b.fillStyle=g;b.fillRect(0,0,PW,PH);
+  const nz=makeNoise(PW,PH);
+  const im=b.getImageData(0,0,PW,PH),d=im.data;
+  for(let y=0;y<PH;y++)for(let x=0;x<PW;x++){const i=y*PW+x,k=i*4;
+    const n=(nz[i]-.5)*60+(rnd()-.5)*14;
+    const ex=Math.min(x,PW-1-x)/PW,ey=Math.min(y,PH-1-y)/PH,e=Math.min(ex,ey);
+    const v=Math.max(0,1-e/0.12)*55; // aged edges
+    d[k]=Math.max(0,d[k]+n-v);d[k+1]=Math.max(0,d[k+1]+n-v*1.15);d[k+2]=Math.max(0,d[k+2]+n*.8-v*1.5);}
+  b.putImageData(im,0,0);
+  // fibers + stain
+  b.globalAlpha=.07;b.strokeStyle='#6b4a1f';
+  for(let i=0;i<90;i++){b.beginPath();const x=rnd()*PW,y=rnd()*PH;b.moveTo(x,y);b.lineTo(x+(rnd()-.5)*40,y+(rnd()-.5)*40);b.stroke();}
+  b.globalAlpha=.10;b.strokeStyle='#5a3a12';b.lineWidth=3;b.beginPath();b.arc(PW*.22,PH*.8,PW*.1,0,6.3);b.stroke();
+  b.globalAlpha=1;
+  // burn field: distance from ignition point (bottom-right) + noise
+  const ix=PW*0.88,iy=PH*1.02,md=Math.hypot(PW,PH);
+  const nf=makeNoise(PW,PH);field=new Float32Array(PW*PH);fieldMin=9;fieldMax=-9;
+  for(let y=0;y<PH;y++)for(let x=0;x<PW;x++){const i=y*PW+x;
+    const v=Math.hypot(x-ix,(y-iy)*0.9)/md+(nf[i]-.5)*.34;field[i]=v;if(v<fieldMin)fieldMin=v;if(v>fieldMax)fieldMax=v;}
+  for(let i=0;i<field.length;i++)field[i]=(field[i]-fieldMin)/(fieldMax-fieldMin);
+  burnData=new ImageData(PW,PH);
+  // paper with text canvas
+  paperImg=document.createElement('canvas');paperImg.width=PW;paperImg.height=PH;
+  lastTextProg=-1;
+}
+let lastTextProg=-1,srcData=null;
+function paintPaper(prog){ // prog 0..1 reveals the title right-to-left
+  if(Math.abs(prog-lastTextProg)<0.002)return;lastTextProg=prog;
+  const c=paperImg.getContext('2d');c.clearRect(0,0,PW,PH);c.drawImage(paperBase,0,0);
+  if(prog>0){
+    c.save();c.direction='rtl';c.textAlign='center';c.textBaseline='middle';
+    let fs=Math.round(PW*0.27);c.font='700 '+fs+'px "Aref Ruqaa","Amiri","Noto Kufi Arabic",serif';
+    while(c.measureText(TITLE).width>PW*0.84&&fs>16){fs-=2;c.font='700 '+fs+'px "Aref Ruqaa","Amiri","Noto Kufi Arabic",serif'}
+    // reveal window moving right to left with soft edge
+    const w=PW*(prog*1.25),x1=PW,x0=PW-w;
+    const gr=c.createLinearGradient(x0,0,x0+PW*0.3,0);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'#000');
+    const tc=document.createElement('canvas');tc.width=PW;tc.height=PH;const t=tc.getContext('2d');
+    t.direction='rtl';t.textAlign='center';t.textBaseline='middle';t.font=c.font;
+    t.shadowColor='rgba(160,20,40,.55)';t.shadowBlur=14;t.fillStyle='#5a0f1f';t.fillText(TITLE,PW/2,PH/2);
+    t.shadowBlur=0;t.fillStyle='#7a1226';t.fillText(TITLE,PW/2,PH/2);
+    t.globalCompositeOperation='destination-in';
+    const m=t.createLinearGradient(x0-PW*0.001,0,x0+PW*0.3+1,0);m.addColorStop(0,'rgba(0,0,0,0)');m.addColorStop(1,'rgba(0,0,0,1)');
+    t.fillStyle='rgba(0,0,0,1)';
+    // mask: opaque from (x0+soft) to right edge, soft fade at x0
+    t.fillStyle=m;t.fillRect(x0,0,PW-x0,PH);
+    if(x0+PW*0.3<PW){t.fillStyle='#000';t.fillRect(x0+PW*0.3,0,PW,PH)}
+    c.drawImage(tc,0,0);c.restore();
+  }
+  srcData=null;
+}
+let parts=[];
+function emit(f,n){ // spawn smoke/ash/sparks near the burn front
+  for(let k=0;k<n;k++){
+    for(let tries=0;tries<25;tries++){
+      const i=(rnd()*field.length)|0,u=field[i]-f;
+      if(u<0.012&&u>-0.03){const x=i%PW,y=(i/PW)|0,r=rnd();
+        if(r<.45)parts.push({t:'smoke',x:PX+x,y:PY+y,vx:(rnd()-.5)*8,vy:-(14+rnd()*22),l:0,L:2.8+rnd()*2.2,s:6+rnd()*10});
+        else if(r<.75)parts.push({t:'ash',x:PX+x,y:PY+y,vx:(rnd()-.5)*26,vy:-(18+rnd()*40),l:0,L:2.5+rnd()*3,s:1+rnd()*2.2});
+        else parts.push({t:'spark',x:PX+x,y:PY+y,vx:(rnd()-.5)*40,vy:-(30+rnd()*60),l:0,L:.6+rnd()*.9,s:1+rnd()*1.4});
+        break;}}}
+  if(parts.length>420)parts.splice(0,parts.length-420);
+}
+function stepParts(dt){
+  for(const p of parts){p.l+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+    if(p.t==='smoke'){p.s+=6*dt;p.vx+=Math.sin(p.l*2+p.x)*6*dt}
+    else if(p.t==='ash'){p.vy+=8*dt;p.vx+=Math.sin(p.l*3+p.y)*20*dt}
+    else p.vy+=40*dt;}
+  parts=parts.filter(p=>p.l<p.L);
+}
+function drawParts(){
+  for(const p of parts){const a=1-p.l/p.L;
+    if(p.t==='smoke'){const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.s);
+      g.addColorStop(0,'rgba(170,150,140,'+(0.11*a)+')');g.addColorStop(1,'rgba(120,100,100,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,p.s,0,6.3);ctx.fill();}
+    else if(p.t==='ash'){ctx.fillStyle='rgba(30,22,20,'+(0.85*a)+')';ctx.fillRect(p.x,p.y,p.s*1.6,p.s);}
+    else{ctx.fillStyle='rgba(255,'+(140+90*a|0)+',60,'+a+')';ctx.beginPath();ctx.arc(p.x,p.y,p.s,0,6.3);ctx.fill();}}
+}
+function burnPaper(f){
+  if(!srcData){srcData=paperImg.getContext('2d').getImageData(0,0,PW,PH).data}
+  const o=burnData.data;
+  for(let i=0,n=PW*PH;i<n;i++){const k=i*4,u=field[i]-f;
+    let r=srcData[k],g=srcData[k+1],b=srcData[k+2],a=255;
+    if(u>0.09){/* intact */}
+    else if(u>0.0){ // scorched -> char toward the front
+      const q=1-u/0.09;const m=q*q; // 0 far .. 1 at front
+      const br=[70,38,18];
+      r=r+(br[0]-r)*m;g=g+(br[1]-g)*m;b=b+(br[2]-b)*m;
+      if(u<0.012){const c=u/0.012;r=r*c+12*(1-c);g=g*c+8*(1-c);b=b*c+6*(1-c)}
+    }else if(u>-0.014){ // glowing ember line
+      const q=(u+0.014)/0.014; // 1 at char side
+      r=255;g=120+110*q;b=30+90*q*q;
+    }else if(u>-0.05){ // dim red fading out
+      const q=(u+0.05)/0.036;r=150+80*q;g=25+30*q;b=15;a=255*Math.min(1,q*1.1);
+      if(q<0)a=0;
+    }else a=0;
+    o[k]=r;o[k+1]=g;o[k+2]=b;o[k+3]=a;}
+}
+const off=document.createElement('canvas');
+function frame(T,dtSim){
+  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,VW,VH);
+  const burnK=(T-T_BURN0)/(T_BURN1-T_BURN0),bk=ease(Math.min(1,Math.max(0,burnK)));
+  const f=-0.06+1.22*Math.pow(Math.max(0,Math.min(1,burnK)),0.9);
+  // paper
+  if(burnK<1){
+    paintPaper(ease((T-T_TEXT0)/(T_TEXT1-T_TEXT0)));
+    const hover=Math.sin(T*0.9)*0.0;
+    if(burnK<=0){
+      ctx.save();ctx.shadowColor='rgba(0,0,0,.7)';ctx.shadowBlur=40;ctx.shadowOffsetY=14;
+      ctx.drawImage(paperImg,PX,PY);ctx.restore();
+      // soft pulse on the word
+      const gl=Math.max(0,Math.min(1,(T-T_TEXT1)/1.5));
+      if(gl>0){ctx.save();ctx.globalCompositeOperation='lighter';
+        const rg=ctx.createRadialGradient(PX+PW/2,PY+PH/2,0,PX+PW/2,PY+PH/2,PW*.55);
+        const pul=.10+.05*Math.sin(T*2.2);rg.addColorStop(0,'rgba(255,170,90,'+pul*gl+')');rg.addColorStop(1,'rgba(255,170,90,0)');
+        ctx.fillStyle=rg;ctx.fillRect(PX-30,PY-30,PW+60,PH+60);ctx.restore();}
+    }else{
+      burnPaper(f);off.width=PW;off.height=PH;off.getContext('2d').putImageData(burnData,0,0);
+      ctx.save();ctx.shadowColor='rgba(255,110,20,.85)';ctx.shadowBlur=26;ctx.drawImage(off,PX,PY);ctx.restore();
+      ctx.drawImage(off,PX,PY);
+    }
+  }
+  // particles
+  if(dtSim!==undefined){
+    if(burnK>0&&burnK<1.02)emit(f,Math.round(dtSim*60*2.2));
+    stepParts(dtSim);}
+  drawParts();
+  // ambient light
+  const act=burnK<=0?0:burnK>=1?Math.max(0,1-(T-T_BURN1)/2.0):Math.min(1,burnK*6)*(0.75+0.25*Math.sin(T*9+Math.sin(T*3)));
+  orange.style.opacity=act.toFixed(3);
+  pink.style.opacity=(ease((T-(T_S2END-1))/5)).toFixed(3);
+  // message
+  const n1=Math.max(0,Math.min(S1.length,Math.floor((T-T_MSG0)/T_TYPE)));
+  p1.innerHTML=S1.slice(0,n1)+'<span class="h">'+S1.slice(n1)+'</span>';
+  const a2=ease((T-T_S1END)/T_S2);
+  p2.style.opacity=a2.toFixed(3);p2.style.filter='blur('+((1-a2)*6).toFixed(1)+'px)';p2.style.transform='translateY('+((1-a2)*8).toFixed(1)+'px)';
+  const hh=ease((T-T_HEART)/1.6);
+  p2.innerHTML=S2+'<span id="heart" style="opacity:'+hh.toFixed(3)+';transform:scale('+(0.7+0.3*hh+0.05*Math.sin(T*3)*hh).toFixed(3)+')">❣️</span>';
+}
+let startT=null,simT=0;
+async function init(){
+  try{await Promise.all([document.fonts.load('700 40px "Aref Ruqaa"',TITLE),document.fonts.load('400 24px "Amiri"',S1)]);}catch(e){}
+  build();
+  const q=new URLSearchParams(location.search),fixed=q.get('t');
+  if(fixed!==null){ // deterministic preview at time t (seconds)
+    const T=parseFloat(fixed);seed=12345;
+    for(let s=Math.max(0,T_BURN0-0.1);s<T;s+=1/30){frame(s,1/30)}
+    frame(T,0);document.title='ready';return;}
+  let last=performance.now();startT=last;
+  (function loop(now){const T=(now-startT)/1000,dt=Math.min(.05,(now-last)/1000);last=now;frame(T,dt);
+    if(T<T_HEART+4)requestAnimationFrame(loop);else{requestAnimationFrame(function l2(n){frame(T_HEART+4+ (n-now)/1000,0);requestAnimationFrame(l2)})}})(last);
+}
+addEventListener('resize',()=>{if(startT!==null)build()});
+init();
+</script>
+</body>
+</html>
