@@ -31,11 +31,12 @@ canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 <script>
 "use strict";
 const TITLE="وحـشـتـيـنـي❣️";
-const S1="تعالي ننسى أي حاجة وحشة حصلت بينا، ونسيب الزعل والبعد وكل اللي فات ورا ضهرنا..";
+const S1="تعالي ننسى أي حاجة وحشة حصلت بينا، ونركن الزعل والبعد وكل اللي فات ورا ضهرنا..🙃";
+const S1A=Array.from(S1);
 const S2="ونرجع زي الأول، وأحسن من الأول كمان، ونبدأ من جديد بقلب صافي ومفيش بينا غير الحب";
 // timeline (seconds)
 const T_TEXT0=0.8,T_TEXT1=4.2,T_LIGHT0=5.0,T_FLAME=6.0,T_SCORCH=6.5,T_BURN0=8.2,T_BURN1=20.0,T_MSG0=21.2,T_TYPE=0.06;
-const T_S1END=T_MSG0+S1.length*T_TYPE+0.9, T_S2END=T_S1END+S2.length*T_TYPE, T_HEART=T_S2END+0.3;
+const T_S1END=T_MSG0+S1A.length*T_TYPE+0.9, T_S2END=T_S1END+S2.length*T_TYPE, T_HEART=T_S2END+0.3;
 
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const p1=document.getElementById('p1'),p2=document.getElementById('p2');
@@ -237,8 +238,8 @@ function frame(T,dtSim){
   const lit=ease((T-T_FLAME)/1.0)*(1-ease((T-(T_BURN0+3))/2));orange.style.opacity=Math.max(act,lit*0.28).toFixed(3);
   pink.style.opacity=(ease((T-(T_S2END-1))/5)).toFixed(3);
   // message
-  const n1=Math.max(0,Math.min(S1.length,Math.floor((T-T_MSG0)/T_TYPE)));
-  p1.innerHTML=S1.slice(0,n1)+'<span class="h">'+S1.slice(n1)+'</span>';
+  const n1=Math.max(0,Math.min(S1A.length,Math.floor((T-T_MSG0)/T_TYPE)));
+  p1.innerHTML=S1A.slice(0,n1).join('')+'<span class="h">'+S1A.slice(n1).join('')+'</span>';
   const n2=Math.max(0,Math.min(S2.length,Math.floor((T-T_S1END)/T_TYPE)));
   const hh=ease((T-T_HEART)/1.6);
   p2.innerHTML=S2.slice(0,n2)+'<span class="h">'+S2.slice(n2)+'</span><span id="heart" style="opacity:'+hh.toFixed(3)+';transform:scale('+(0.7+0.3*hh+0.05*Math.sin(T*3)*hh).toFixed(3)+')">❣️</span>';
