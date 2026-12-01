@@ -32,10 +32,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 "use strict";
 const TITLE="وحـشـتـيـنـي❣️";
 const S1="تعالي ننسى أي حاجة وحشة حصلت بينا، ونسيب الزعل والبعد وكل اللي فات ورا ضهرنا..";
-const S2="تعالي نرجع زي الأول، ويمكن أحسن من الأول كمان، ونبدأ من جديد بقلب صافي ومفيش بينا غير الحب ";
+const S2="ونرجع زي الأول، أحسن من الأول كمان، ونبدأ من جديد بقلب صافي ومفيش بينا غير الحب";
 // timeline (seconds)
-const T_TEXT0=0.8,T_TEXT1=4.2,T_BURN0=6.6,T_BURN1=18.0,T_MSG0=19.2,T_TYPE=0.06,T_S2=1.0;
-const T_S1END=T_MSG0+S1.length*T_TYPE+1.0, T_S2END=T_S1END+T_S2, T_HEART=T_S2END+1.0;
+const T_TEXT0=0.8,T_TEXT1=4.2,T_LIGHT0=5.0,T_FLAME=6.0,T_SCORCH=6.5,T_BURN0=8.2,T_BURN1=20.0,T_MSG0=21.2,T_TYPE=0.06;
+const T_S1END=T_MSG0+S1.length*T_TYPE+0.9, T_S2END=T_S1END+S2.length*T_TYPE, T_HEART=T_S2END+0.3;
 
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const p1=document.getElementById('p1'),p2=document.getElementById('p2');
@@ -122,8 +122,9 @@ function emit(f,n){ // spawn smoke/ash/sparks near the burn front
     for(let tries=0;tries<25;tries++){
       const i=(rnd()*field.length)|0,u=field[i]-f;
       if(u<0.012&&u>-0.03){const x=i%PW,y=(i/PW)|0,r=rnd();
-        if(r<.45)parts.push({t:'smoke',x:PX+x,y:PY+y,vx:(rnd()-.5)*8,vy:-(14+rnd()*22),l:0,L:2.8+rnd()*2.2,s:6+rnd()*10});
-        else if(r<.75)parts.push({t:'ash',x:PX+x,y:PY+y,vx:(rnd()-.5)*26,vy:-(18+rnd()*40),l:0,L:2.5+rnd()*3,s:1+rnd()*2.2});
+        if(r<.3)parts.push({t:'smoke',x:PX+x,y:PY+y,vx:(rnd()-.5)*8,vy:-(14+rnd()*22),l:0,L:2.8+rnd()*2.2,s:6+rnd()*10});
+        else if(r<.55)parts.push({t:'ash',x:PX+x,y:PY+y,vx:(rnd()-.5)*26,vy:-(18+rnd()*40),l:0,L:2.5+rnd()*3,s:1+rnd()*2.2});
+        else if(r<.88)parts.push({t:'fire',x:PX+x,y:PY+y,vx:(rnd()-.5)*14,vy:-(40+rnd()*50),l:0,L:.45+rnd()*.5,s:5+rnd()*8});
         else parts.push({t:'spark',x:PX+x,y:PY+y,vx:(rnd()-.5)*40,vy:-(30+rnd()*60),l:0,L:.6+rnd()*.9,s:1+rnd()*1.4});
         break;}}}
   if(parts.length>420)parts.splice(0,parts.length-420);
@@ -131,6 +132,7 @@ function emit(f,n){ // spawn smoke/ash/sparks near the burn front
 function stepParts(dt){
   for(const p of parts){p.l+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
     if(p.t==='smoke'){p.s+=6*dt;p.vx+=Math.sin(p.l*2+p.x)*6*dt}
+    else if(p.t==='fire'){p.s*=1-0.9*dt;p.vx+=Math.sin(p.l*14+p.x)*30*dt}
     else if(p.t==='ash'){p.vy+=8*dt;p.vx+=Math.sin(p.l*3+p.y)*20*dt}
     else p.vy+=40*dt;}
   parts=parts.filter(p=>p.l<p.L);
@@ -139,13 +141,51 @@ function drawParts(){
   for(const p of parts){const a=1-p.l/p.L;
     if(p.t==='smoke'){const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.s);
       g.addColorStop(0,'rgba(170,150,140,'+(0.11*a)+')');g.addColorStop(1,'rgba(120,100,100,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,p.s,0,6.3);ctx.fill();}
+    else if(p.t==='fire'){ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.s*1.6);
+      g.addColorStop(0,'rgba(255,'+(200-120*(1-a)|0)+','+(80*a|0)+','+(0.75*a)+')');g.addColorStop(.5,'rgba(255,90,10,'+(0.35*a)+')');g.addColorStop(1,'rgba(200,30,0,0)');
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,p.s*1.6,0,6.3);ctx.fill();ctx.restore();}
     else if(p.t==='ash'){ctx.fillStyle='rgba(30,22,20,'+(0.85*a)+')';ctx.fillRect(p.x,p.y,p.s*1.6,p.s);}
     else{ctx.fillStyle='rgba(255,'+(140+90*a|0)+',60,'+a+')';ctx.beginPath();ctx.arc(p.x,p.y,p.s,0,6.3);ctx.fill();}}
 }
-function burnPaper(f){
+function drawLighter(T){
+  const tin=ease((T-T_LIGHT0)/0.9),tout=ease((T-(T_BURN0+2.4))/1.1),pos=tin*(1-tout);
+  if(pos<=0.001)return;
+  const ix=PX+PW*0.88,iy=PY+PH*1.0, slide=(1-pos)*140;
+  const flameA=ease((T-T_FLAME)/0.5)*(1-ease((T-(T_BURN0+1.9))/0.6));
+  ctx.save();ctx.translate(ix+slide,iy);
+  // flame tip at (0,0); lighter hangs below-right, tilted
+  const fh=34*(1+0.1*Math.sin(T*25)+0.07*Math.sin(T*41))*flameA, sway=Math.sin(T*13)*2.2;
+  ctx.rotate(-0.22);
+  if(flameA>0){
+    ctx.save();ctx.globalCompositeOperation='lighter';
+    const gl=ctx.createRadialGradient(0,fh*0.4,0,0,fh*0.4,70);gl.addColorStop(0,'rgba(255,150,40,'+0.45*flameA+')');gl.addColorStop(1,'rgba(255,90,10,0)');
+    ctx.fillStyle=gl;ctx.beginPath();ctx.arc(0,fh*0.4,70,0,6.3);ctx.fill();ctx.restore();}
+  // body
+  const bw=42,bh=62,by=34; // top of body at y=34 (flame base)
+  const bg=ctx.createLinearGradient(-bw/2,0,bw/2,0);bg.addColorStop(0,'#2a2a2e');bg.addColorStop(.35,'#8d9097');bg.addColorStop(.6,'#c9ccd2');bg.addColorStop(1,'#3a3b40');
+  ctx.fillStyle=bg;ctx.beginPath();ctx.roundRect(-bw/2,by,bw,bh,5);ctx.fill();
+  ctx.fillStyle='#1d1d20';ctx.fillRect(-bw/2,by+bh*0.62,bw,3);
+  // hood and wheel
+  const hg=ctx.createLinearGradient(-bw/2,0,bw/2,0);hg.addColorStop(0,'#3b3c41');hg.addColorStop(.4,'#b8bbc2');hg.addColorStop(1,'#4a4b50');
+  ctx.fillStyle=hg;ctx.beginPath();ctx.roundRect(-bw/2+1,by-14,bw-2,16,3);ctx.fill();
+  ctx.fillStyle='#d6a23a';ctx.fillRect(-4,by-19,10,7);
+  // flame
+  if(flameA>0){
+    const fy0=by-14;
+    const path=(w,h,col0,col1)=>{const g=ctx.createLinearGradient(0,fy0-h,0,fy0);g.addColorStop(0,col0);g.addColorStop(1,col1);
+      ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-w,fy0);ctx.bezierCurveTo(-w*1.3,fy0-h*0.45,-w*0.3+sway,fy0-h*0.7,sway*1.6,fy0-h);
+      ctx.bezierCurveTo(w*0.3+sway,fy0-h*0.7,w*1.3,fy0-h*0.45,w,fy0);ctx.closePath();ctx.fill();};
+    ctx.save();ctx.globalCompositeOperation='lighter';
+    path(9,fh+4,'rgba(255,90,10,0)','rgba(255,120,20,.9)');
+    path(6,fh*0.8,'rgba(255,190,60,.5)','rgba(255,230,120,.95)');
+    path(3,fh*0.45,'rgba(255,255,230,.4)','rgba(150,190,255,.9)');
+    ctx.restore();}
+  ctx.restore();
+}
+function burnPaper(f,T){
   if(!srcData){srcData=paperImg.getContext('2d').getImageData(0,0,PW,PH).data}
   const o=burnData.data;
-  for(let i=0,n=PW*PH;i<n;i++){const k=i*4,u=field[i]-f;
+  for(let i=0,n=PW*PH;i<n;i++){const k=i*4,u=field[i]-f+0.003*Math.sin(T*18+(i%113)*0.7)*(f>0.0?1:0);
     let r=srcData[k],g=srcData[k+1],b=srcData[k+2],a=255;
     if(u>0.09){/* intact */}
     else if(u>0.0){ // scorched -> char toward the front
@@ -155,7 +195,7 @@ function burnPaper(f){
       if(u<0.012){const c=u/0.012;r=r*c+12*(1-c);g=g*c+8*(1-c);b=b*c+6*(1-c)}
     }else if(u>-0.014){ // glowing ember line
       const q=(u+0.014)/0.014; // 1 at char side
-      r=255;g=120+110*q;b=30+90*q*q;
+      const fl=0.85+0.15*Math.sin(T*23+(i%71));r=255;g=(120+110*q)*fl;b=(30+90*q*q)*fl;
     }else if(u>-0.05){ // dim red fading out
       const q=(u+0.05)/0.036;r=150+80*q;g=25+30*q;b=15;a=255*Math.min(1,q*1.1);
       if(q<0)a=0;
@@ -166,12 +206,12 @@ const off=document.createElement('canvas');
 function frame(T,dtSim){
   ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,VW,VH);
   const burnK=(T-T_BURN0)/(T_BURN1-T_BURN0),bk=ease(Math.min(1,Math.max(0,burnK)));
-  const f=-0.06+1.22*Math.pow(Math.max(0,Math.min(1,burnK)),0.9);
+  const f=T<T_BURN0?-0.06+0.09*ease((T-T_SCORCH)/(T_BURN0-T_SCORCH)):0.03+1.13*Math.pow(Math.max(0,Math.min(1,burnK)),0.9);
   // paper
   if(burnK<1){
     paintPaper(ease((T-T_TEXT0)/(T_TEXT1-T_TEXT0)));
     const hover=Math.sin(T*0.9)*0.0;
-    if(burnK<=0){
+    if(T<T_SCORCH){
       ctx.save();ctx.shadowColor='rgba(0,0,0,.7)';ctx.shadowBlur=40;ctx.shadowOffsetY=14;
       ctx.drawImage(paperImg,PX,PY);ctx.restore();
       // soft pulse on the word
@@ -181,27 +221,27 @@ function frame(T,dtSim){
         const pul=.10+.05*Math.sin(T*2.2);rg.addColorStop(0,'rgba(255,170,90,'+pul*gl+')');rg.addColorStop(1,'rgba(255,170,90,0)');
         ctx.fillStyle=rg;ctx.fillRect(PX-30,PY-30,PW+60,PH+60);ctx.restore();}
     }else{
-      burnPaper(f);off.width=PW;off.height=PH;off.getContext('2d').putImageData(burnData,0,0);
+      burnPaper(f,T);off.width=PW;off.height=PH;off.getContext('2d').putImageData(burnData,0,0);
       ctx.save();ctx.shadowColor='rgba(255,110,20,.85)';ctx.shadowBlur=26;ctx.drawImage(off,PX,PY);ctx.restore();
       ctx.drawImage(off,PX,PY);
     }
   }
+  drawLighter(T);
   // particles
   if(dtSim!==undefined){
-    if(burnK>0&&burnK<1.02)emit(f,Math.round(dtSim*60*2.2));
+    if(T>=T_BURN0-0.4&&burnK<1.02)emit(f,Math.round(dtSim*60*(burnK<=0?1:2.4)));
     stepParts(dtSim);}
   drawParts();
   // ambient light
   const act=burnK<=0?0:burnK>=1?Math.max(0,1-(T-T_BURN1)/2.0):Math.min(1,burnK*6)*(0.75+0.25*Math.sin(T*9+Math.sin(T*3)));
-  orange.style.opacity=act.toFixed(3);
+  const lit=ease((T-T_FLAME)/1.0)*(1-ease((T-(T_BURN0+3))/2));orange.style.opacity=Math.max(act,lit*0.28).toFixed(3);
   pink.style.opacity=(ease((T-(T_S2END-1))/5)).toFixed(3);
   // message
   const n1=Math.max(0,Math.min(S1.length,Math.floor((T-T_MSG0)/T_TYPE)));
   p1.innerHTML=S1.slice(0,n1)+'<span class="h">'+S1.slice(n1)+'</span>';
-  const a2=ease((T-T_S1END)/T_S2);
-  p2.style.opacity=a2.toFixed(3);p2.style.filter='blur('+((1-a2)*6).toFixed(1)+'px)';p2.style.transform='translateY('+((1-a2)*8).toFixed(1)+'px)';
+  const n2=Math.max(0,Math.min(S2.length,Math.floor((T-T_S1END)/T_TYPE)));
   const hh=ease((T-T_HEART)/1.6);
-  p2.innerHTML=S2+'<span id="heart" style="opacity:'+hh.toFixed(3)+';transform:scale('+(0.7+0.3*hh+0.05*Math.sin(T*3)*hh).toFixed(3)+')">❣️</span>';
+  p2.innerHTML=S2.slice(0,n2)+'<span class="h">'+S2.slice(n2)+'</span><span id="heart" style="opacity:'+hh.toFixed(3)+';transform:scale('+(0.7+0.3*hh+0.05*Math.sin(T*3)*hh).toFixed(3)+')">❣️</span>';
 }
 let startT=null,simT=0;
 async function init(){
@@ -210,7 +250,7 @@ async function init(){
   const q=new URLSearchParams(location.search),fixed=q.get('t');
   if(fixed!==null){ // deterministic preview at time t (seconds)
     const T=parseFloat(fixed);seed=12345;
-    for(let s=Math.max(0,T_BURN0-0.1);s<T;s+=1/30){frame(s,1/30)}
+    for(let s=Math.max(0,T_BURN0-0.5);s<T;s+=1/30){frame(s,1/30)}
     frame(T,0);document.title='ready';return;}
   let last=performance.now();startT=last;
   (function loop(now){const T=(now-startT)/1000,dt=Math.min(.05,(now-last)/1000);last=now;frame(T,dt);
